@@ -1,6 +1,7 @@
 package com.lendbridge.security.crypto;
 
 import com.lendbridge.config.LendBridgeProperties;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.Cipher;
@@ -30,6 +31,7 @@ public class PiiCryptoService {
     private final SecretKey encryptionKey;
     private final SecretKeySpec indexKey;
 
+    @Autowired
     public PiiCryptoService(LendBridgeProperties properties) {
         this(properties.crypto().keyId(), properties.crypto().encryptionKey(), properties.crypto().indexKey());
     }
