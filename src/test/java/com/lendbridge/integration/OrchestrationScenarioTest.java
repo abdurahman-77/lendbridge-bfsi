@@ -1,6 +1,7 @@
 package com.lendbridge.integration;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -34,6 +35,18 @@ class OrchestrationScenarioTest {
     private static final AtomicLong SEQ = new AtomicLong(200_000);
 
     @Autowired TestRestTemplate rest;
+
+    @BeforeEach
+    void authenticate() {
+        if (rest.getRestTemplate().getInterceptors().isEmpty()) {
+            JsonNode token = rest.postForObject("/dev/token?role=ADMIN&subject=it.tester", null, JsonNode.class);
+            String bearer = "Bearer " + token.get("access_token").asText();
+            rest.getRestTemplate().getInterceptors().add((req, body, exec) -> {
+                req.getHeaders().set(HttpHeaders.AUTHORIZATION, bearer);
+                return exec.execute(req, body);
+            });
+        }
+    }
 
     static String nic(String suffix) {
         return String.format("%06d", SEQ.incrementAndGet()) + suffix + "V";

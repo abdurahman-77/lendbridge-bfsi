@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: lendbridge-config
+  namespace: lendbridge
+data:
+  SPRING_PROFILES_ACTIVE: prod
+  KYC_BASE_URL: https://ekyc.sandbox.example.lk
+  BUREAU_BASE_URL: https://bureau.sandbox.example.lk
+  CBS_BASE_URL: https://cbs-gateway.internal.example.lk
+  OIDC_ISSUER_URI: https://idp.internal.example.lk/realms/lending

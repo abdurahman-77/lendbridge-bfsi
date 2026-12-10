@@ -130,7 +130,13 @@ flowchart TB
   PRD --- KMS[(KMS / Vault)]
 ```
 
-## 8. Evolution: MVP → production
+## 8. Saga and views
+The orchestrator is an **orchestrated saga** (ADR-0008): persisted state, a local transaction per step,
+explicit compensations, and idempotency for money movement. API responses are OBP-style **views**
+(role-scoped, masked projections). Sri Lanka–specific deployment guidance:
+[SRI_LANKA_REFERENCE_ARCHITECTURE.md](SRI_LANKA_REFERENCE_ARCHITECTURE.md).
+
+## 9. Evolution: MVP → production
 See `docs/ROADMAP.md`. The modular monolith is deliberately split along the adapter packages so each
 integration can be extracted into its own service (with an outbox + message broker) once volume or team
 topology demands it (ADR-0001).

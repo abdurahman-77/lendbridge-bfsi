@@ -156,7 +156,7 @@ documentation site is hosted on Cloudflare Pages.
 | NFR-07 | Privacy | PII masked in logs and API output (`NIC ******123V`); data minimisation per PDPA; retention policy configurable. |
 | NFR-08 | Auditability | Immutable integration audit log; status history per application with timestamps and actor. |
 | NFR-09 | Observability | Structured logs with correlation id; Prometheus metrics (latency, error rate, breaker state); health/readiness probes. |
-| NFR-10 | Maintainability | Hexagonal architecture; ≥ 80 % line coverage on domain and application layers; OpenAPI documented. |
+| NFR-10 | Maintainability | Hexagonal architecture; line coverage target ≥ 80 % on domain/application (CI hard gate: 70 % overall); OpenAPI documented. |
 | NFR-11 | Portability | Single container image; 12-factor configuration. |
 | NFR-12 | Compliance | Traceability from requirement → test (§6). |
 

@@ -16,9 +16,23 @@ PII with field-level encryption.
 | [ADRs](docs/adr) | Key decisions and trade-offs |
 | [Roadmap](docs/ROADMAP.md) | MVP → production stages (one commit per stage) |
 | [Research guide](docs/RESEARCH_GUIDE.md) | How the JD and regulations map to the design |
+| [Sri Lanka reference architecture](docs/SRI_LANKA_REFERENCE_ARCHITECTURE.md) | Target state, phases, non-negotiables |
 
-## Run locally (MVP)
+## Run locally
 ```bash
-./mvnw spring-boot:run          # or: mvn spring-boot:run   (H2 in-memory, in-process provider stubs)
-open http://localhost:8080/swagger-ui.html
+# Option A — JVM only (H2 in-memory + built-in simulated providers)
+mvn spring-boot:run
+
+# Option B — full stack (PostgreSQL + Prometheus)
+docker compose up --build
 ```
+- Swagger UI: http://localhost:8080/swagger-ui.html
+- Get a demo token: `curl -X POST "http://localhost:8080/dev/token?role=ADMIN"`
+- Metrics: http://localhost:8080/actuator/prometheus · Prometheus: http://localhost:9090
+
+## CI/CD
+| Pipeline | File | Purpose |
+|---|---|---|
+| GitHub Actions | `.github/workflows/ci.yml` | Build, tests, JaCoCo gate, image build on every push/PR |
+| Jenkins | `Jenkinsfile` | Build → OWASP scan → image → staging → manual approval → production |
+| Kubernetes | `deploy/k8s/` | Hardened deployment, HPA, PDB, NetworkPolicy |

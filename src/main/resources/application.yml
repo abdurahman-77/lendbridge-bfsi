@@ -30,17 +30,24 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
   endpoint:
     health:
       probes:
         enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
 
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
 
 lendbridge:
+  security:
+    # DEV/DEMO ONLY: enables POST /dev/token with an HS256 signing secret. Disabled in prod.
+    dev-tokens-enabled: ${DEV_TOKENS_ENABLED:true}
+    dev-jwt-secret: ${DEV_JWT_SECRET:nJihI1sI7nwQMLoV6sE0XbMJVP9TqgbGq9BdRJZcrO3ki4B6NJnnmHs6lMbDjivP}
   mock:
     # Built-in simulated providers under /mock/** (never enabled in prod).
     enabled: ${MOCK_PROVIDERS_ENABLED:true}
