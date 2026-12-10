@@ -1,0 +1,11 @@
+# Production profile: no defaults for secrets — the service fails fast if they are missing.
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+lendbridge:
+  crypto:
+    key-id: ${PII_KEY_ID}
+    encryption-key: ${PII_ENCRYPTION_KEY}
+    index-key: ${PII_INDEX_KEY}

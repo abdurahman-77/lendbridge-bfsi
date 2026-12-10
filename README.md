@@ -16,3 +16,9 @@ PII with field-level encryption.
 | [ADRs](docs/adr) | Key decisions and trade-offs |
 | [Roadmap](docs/ROADMAP.md) | MVP → production stages (one commit per stage) |
 | [Research guide](docs/RESEARCH_GUIDE.md) | How the JD and regulations map to the design |
+
+## Run locally (MVP)
+```bash
+./mvnw spring-boot:run          # or: mvn spring-boot:run   (H2 in-memory, in-process provider stubs)
+open http://localhost:8080/swagger-ui.html
+```

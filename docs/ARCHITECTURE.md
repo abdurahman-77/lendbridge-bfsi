@@ -39,7 +39,8 @@ com.lendbridge
 └── mock/              Simulated providers (profile `mock`) — CRIB SOAP, e-KYC, core banking
 ```
 
-**Dependency rule:** `domain` depends on nothing; `application` depends on `domain`;
+**Dependency rule:** `domain` depends only on Jakarta Persistence annotations and the PII converters
+(a pragmatic choice that avoids a duplicate entity model); `application` depends on `domain`;
 adapters depend inward. External provider failures are converted to *sealed result types* at the
 adapter boundary so the orchestrator never sees an HTTP or SOAP exception.
 

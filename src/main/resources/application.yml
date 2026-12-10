@@ -1,0 +1,63 @@
+spring:
+  application:
+    name: lendbridge
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${DB_URL:jdbc:h2:mem:lendbridge;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1}
+    username: ${DB_USER:sa}
+    password: ${DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+server:
+  port: ${PORT:8080}
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+lendbridge:
+  providers:
+    mode: ${PROVIDERS_MODE:stub}
+  crypto:
+    # DEV-ONLY keys. Production injects these from a secret manager (see application-prod.yml).
+    key-id: ${PII_KEY_ID:dev1}
+    encryption-key: ${PII_ENCRYPTION_KEY:a/pZAP6jmb71wrUpDUE8Zgq4eEsHGpuFQJa/tE4t5lY=}
+    index-key: ${PII_INDEX_KEY:CyDmS/Uh5SbAPZLadJFigMBt6yRillCX+eLr43b3VJM=}
+  decision:
+    reject-below-score: 550
+    review-below-score: 650
+    max-debt-to-income: 0.40
+    annual-interest-rate: 0.16
+  reconciliation:
+    enabled: true
+    stale-after: PT2M
+    max-kyc-attempts: 5
+
+logging:
+  pattern:
+    level: "%5p [${spring.application.name},%X{correlationId:-}]"
