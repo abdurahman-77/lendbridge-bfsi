@@ -5,6 +5,16 @@ spring:
     username: ${DB_USER}
     password: ${DB_PASSWORD}
 lendbridge:
+  mock:
+    enabled: false
+  providers:
+    mode: http
+    kyc:
+      base-url: ${KYC_BASE_URL}
+    bureau:
+      base-url: ${BUREAU_BASE_URL}
+    core-banking:
+      base-url: ${CBS_BASE_URL}
   crypto:
     key-id: ${PII_KEY_ID}
     encryption-key: ${PII_ENCRYPTION_KEY}

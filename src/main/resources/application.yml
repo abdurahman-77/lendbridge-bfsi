@@ -41,8 +41,23 @@ springdoc:
     path: /swagger-ui.html
 
 lendbridge:
+  mock:
+    # Built-in simulated providers under /mock/** (never enabled in prod).
+    enabled: ${MOCK_PROVIDERS_ENABLED:true}
   providers:
-    mode: ${PROVIDERS_MODE:stub}
+    mode: ${PROVIDERS_MODE:http}          # http | stub
+    kyc:
+      base-url: ${KYC_BASE_URL:{self}/mock}
+      connect-timeout: 2s
+      read-timeout: 5s
+    bureau:
+      base-url: ${BUREAU_BASE_URL:{self}/mock}
+      connect-timeout: 2s
+      read-timeout: 8s
+    core-banking:
+      base-url: ${CBS_BASE_URL:{self}/mock}
+      connect-timeout: 2s
+      read-timeout: 10s
   crypto:
     # DEV-ONLY keys. Production injects these from a secret manager (see application-prod.yml).
     key-id: ${PII_KEY_ID:dev1}
@@ -57,6 +72,45 @@ lendbridge:
     enabled: true
     stale-after: PT2M
     max-kyc-attempts: 5
+    interval: PT30S
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 20
+        minimum-number-of-calls: 10
+        failure-rate-threshold: 50
+        slow-call-duration-threshold: 4s
+        slow-call-rate-threshold: 80
+        wait-duration-in-open-state: 30s
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+        record-exceptions:
+          - com.lendbridge.adapter.out.ProviderTransientException
+    instances:
+      kyc: { base-config: default }
+      bureau: { base-config: default }
+      corebanking: { base-config: default }
+      corebankingLookup: { base-config: default }
+  retry:
+    configs:
+      default:
+        max-attempts: 3
+        wait-duration: 300ms
+        enable-exponential-backoff: true
+        exponential-backoff-multiplier: 2
+        enable-randomized-wait: true
+        randomized-wait-factor: 0.5
+        retry-exceptions:
+          - com.lendbridge.adapter.out.ProviderTransientException
+        ignore-exceptions:
+          - io.github.resilience4j.circuitbreaker.CallNotPermittedException
+    instances:
+      kyc: { base-config: default }
+      bureau: { base-config: default, max-attempts: 2 }
+      corebankingLookup: { base-config: default }
 
 logging:
   pattern:

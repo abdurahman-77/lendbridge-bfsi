@@ -134,7 +134,7 @@ documentation site is hosted on Cloudflare Pages.
 | FR-50 | A scheduled job shall re-query core banking by idempotency key for every `DISBURSEMENT_PENDING` application and resolve it to `DISBURSED` or back to `APPROVED` (safe to retry). | Must |
 | FR-51 | A scheduled job shall retry `KYC_PENDING` applications with exponential back-off, up to a configurable max attempts, then move them to `MANUAL_REVIEW`. | Must |
 | FR-52 | OPS users shall list the exception queue (`KYC_PENDING`, `DISBURSEMENT_PENDING`, `MANUAL_REVIEW`) and trigger reconciliation on demand. | Must |
-| FR-53 | Every external call shall be written to an integration audit log: provider, operation, outcome, latency, correlation id, attempt number — never the payload. | Must |
+| FR-53 | Every external call shall be written to an integration audit log: provider, operation, outcome, HTTP status, latency, correlation id (one row per attempt) — never the payload. | Must |
 
 ### 3.7 Operations console
 | ID | Requirement | Priority |
