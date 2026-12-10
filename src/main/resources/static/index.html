@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LendBridge · Lending operations</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/console/app.css">
+  <script src="/console/app.js" defer></script>
+</head>
+<body>
+<header class="bar">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="currentColor"/><path d="M6 20h20" stroke="#C5D3CF" stroke-width="2.5" stroke-linecap="round"/><circle cx="9" cy="20" r="3.2" fill="#5FC08D"/><circle cx="16" cy="20" r="3.2" fill="#5FC08D"/><circle cx="23" cy="20" r="3.2" fill="#EEF3F1"/></svg>
+    <span>LendBridge</span>
+    <small>Lending operations</small>
+  </div>
+  <div class="session">
+    <label for="role">Signed in as</label>
+    <select id="role">
+      <option value="ADMIN">Admin</option>
+      <option value="OPS">Operations analyst</option>
+      <option value="LOAN_OFFICER">Loan officer</option>
+      <option value="CHANNEL">Digital channel</option>
+    </select>
+    <span id="session-state" class="session-state" role="status">Not signed in</span>
+  </div>
+</header>
+
+<main>
+  <section class="intake" aria-labelledby="intake-h">
+    <h1 id="intake-h">New loan application</h1>
+    <p class="lede">Sends the application through e-KYC, the credit bureau and core banking. Pick a scenario to rehearse a failure.</p>
+    <form id="apply" novalidate>
+      <label class="field wide">Scenario
+        <select id="scenario">
+          <option value="000">Everything works</option>
+          <option value="111">Identity does not match</option>
+          <option value="222">e-KYC outage, recovers on retry</option>
+          <option value="333">Low credit score</option>
+          <option value="444">Borderline score, needs review</option>
+          <option value="555">Credit bureau down</option>
+          <option value="666">Core banking times out after paying</option>
+          <option value="777">Core banking refuses customer</option>
+          <option value="888">Arrears on another facility</option>
+          <option value="999">No credit history</option>
+        </select>
+      </label>
+      <label class="field">NIC <input name="nic" id="nic" autocomplete="off" required pattern="^(\d{9}[VvXx]|\d{12})$"></label>
+      <label class="field">Full name <input name="fullName" value="Nimal Perera" required></label>
+      <label class="field">Date of birth <input name="dateOfBirth" type="date" value="1988-03-14" required></label>
+      <label class="field">Mobile <input name="mobile" value="0771234567" required></label>
+      <label class="field wide">Email <input name="email" type="email" value="nimal.perera@example.com"></label>
+      <label class="field">Monthly income (LKR) <input name="monthlyIncome" type="number" value="275000" min="1000" required></label>
+      <label class="field">Amount (LKR) <input name="requestedAmount" type="number" value="1500000" min="10000" required></label>
+      <label class="field">Tenure (months) <input name="tenureMonths" type="number" value="48" min="6" max="120" required></label>
+      <label class="field">Product
+        <select name="productCode"><option value="PL-STD">Personal loan</option><option value="PL-PRO">Professionals loan</option><option value="HL-TOP">Housing top-up</option></select>
+      </label>
+      <div class="actions wide">
+        <button type="submit" class="primary" id="submit">Submit application</button>
+        <span id="form-msg" class="msg" role="alert"></span>
+      </div>
+    </form>
+  </section>
+
+  <section class="journey" aria-labelledby="journey-h">
+    <div class="journey-head">
+      <h2 id="journey-h">Loan journey</h2>
+      <form id="lookup" class="lookup">
+        <label for="lookup-ref" class="sr">Application reference</label>
+        <input id="lookup-ref" placeholder="LB-20261211-ABC123" autocomplete="off">
+        <button type="submit">Open</button>
+      </form>
+    </div>
+    <div id="journey-empty" class="empty">Submit an application or open one from the queue to see its route.</div>
+    <div id="journey" hidden>
+      <div class="ref-line">
+        <strong id="j-ref"></strong>
+        <span id="j-status" class="pill"></span>
+      </div>
+      <ol class="line" id="line" aria-label="Saga progress"></ol>
+      <p id="j-note" class="note"></p>
+      <dl class="facts" id="facts"></dl>
+      <div class="ledger">
+        <div>
+          <h3>Status history</h3>
+          <ol id="history" class="history"></ol>
+        </div>
+        <div>
+          <h3>Provider calls</h3>
+          <table class="calls"><thead><tr><th>Provider</th><th>Call</th><th>Result</th><th class="num">ms</th></tr></thead><tbody id="calls"></tbody></table>
+          <p id="calls-hint" class="hint"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="queue" aria-labelledby="queue-h">
+    <div class="queue-head">
+      <div>
+        <h2 id="queue-h">Exceptions to resolve</h2>
+        <p class="lede">Loans waiting on a provider or a person. Reconciliation asks core banking what really happened before anything is re-sent.</p>
+      </div>
+      <div class="queue-actions">
+        <button id="refresh">Refresh</button>
+        <button id="reconcile" class="primary">Reconcile now</button>
+      </div>
+    </div>
+    <p id="queue-msg" class="msg" role="status"></p>
+    <table class="grid">
+      <thead><tr><th>Reference</th><th>Applicant</th><th class="num">Amount (LKR)</th><th>Status</th><th>Why it stopped</th><th>Waiting since</th><th><span class="sr">Actions</span></th></tr></thead>
+      <tbody id="queue"></tbody>
+    </table>
+  </section>
+</main>
+
+<dialog id="review">
+  <form method="dialog" id="review-form">
+    <h2>Review <span id="review-ref"></span></h2>
+    <p id="review-why" class="lede"></p>
+    <label class="field wide">Reviewer note <textarea id="review-note" rows="3" maxlength="200" required placeholder="e.g. Salary slips and EPF statement verified"></textarea></label>
+    <div class="actions">
+      <button value="cancel" formnovalidate>Cancel</button>
+      <button id="review-reject" value="reject" class="danger">Reject loan</button>
+      <button id="review-approve" value="approve" class="primary">Approve and disburse</button>
+    </div>
+  </form>
+</dialog>
+
+<footer class="foot">Sample project. Every bank, bureau and customer here is simulated. <a href="/swagger-ui.html">API reference</a></footer>
+</body>
+</html>

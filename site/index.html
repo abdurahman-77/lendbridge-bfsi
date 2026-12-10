@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LendBridge: loan origination integration hub</title>
+  <meta name="description" content="A Java 21 / Spring Boot sample that connects loan origination to e-KYC, a CRIB-style credit bureau over SOAP, and core banking, with resilience, reconciliation and encrypted PII.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#">LendBridge</a>
+  <nav aria-label="Sections">
+    <a href="#failures">Failure handling</a>
+    <a href="#architecture">Architecture</a>
+    <a href="#stages">Delivery stages</a>
+    <a href="#run">Run it</a>
+    <a href="https://github.com/abdurahman-77/lendbridge-bfsi">Source</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>Every loan takes the same five stops. LendBridge knows what to do when one of them goes quiet.</h1>
+    <p class="lede">A Java 21 and Spring Boot integration hub for retail lending. It verifies identity over REST, pulls a credit report over SOAP, decides with explainable rules, and pays out through core banking, without ever paying twice.</p>
+
+    <figure class="route" aria-labelledby="route-cap">
+      <svg viewBox="0 0 1000 250" role="img" aria-labelledby="route-title route-desc">
+        <title id="route-title">Loan route with a reconciliation detour</title>
+        <desc id="route-desc">Stations: intake, e-KYC, credit bureau, decision, core banking, disbursed. When core banking times out, the loan detours through reconciliation, which looks the payment up by reference before continuing.</desc>
+        <path d="M60 90 H940" class="track"/>
+        <path d="M60 90 H780" class="track done"/>
+        <path d="M780 90 C780 190, 800 200, 860 200 C920 200, 940 190, 940 90" class="track detour"/>
+        <g class="stop done"><circle cx="60" cy="90" r="16"/><text x="60" y="50">Intake</text></g>
+        <g class="stop done"><circle cx="240" cy="90" r="16"/><text x="240" y="50">e-KYC</text><text x="240" y="135" class="proto">REST</text></g>
+        <g class="stop done"><circle cx="420" cy="90" r="16"/><text x="420" y="50">Credit bureau</text><text x="420" y="135" class="proto">SOAP</text></g>
+        <g class="stop done"><circle cx="600" cy="90" r="16"/><text x="600" y="50">Decision</text><text x="600" y="135" class="proto">rules + review</text></g>
+        <g class="stop wait"><circle cx="780" cy="90" r="16"/><text x="780" y="50">Core banking</text><text x="712" y="135" class="proto">timed out</text></g>
+        <g class="stop recon"><rect x="812" y="184" width="96" height="32" rx="16"/><text x="860" y="205" class="inside">reconcile</text></g>
+        <g class="stop end"><circle cx="940" cy="90" r="16"/><text x="940" y="50">Disbursed</text></g>
+      </svg>
+      <figcaption id="route-cap">When core banking times out after the request was sent, the money may already have moved. LendBridge does not retry. It parks the loan, asks core banking by reference, and only then continues.</figcaption>
+    </figure>
+  </section>
+
+  <section id="failures" class="band">
+    <h2>What happens when a provider fails</h2>
+    <p class="lede">Each row is an automated end-to-end test against the built-in simulated providers. The last three digits of the NIC pick the scenario.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>NIC ends in</th><th>What goes wrong</th><th>How LendBridge responds</th><th>Where the loan lands</th></tr></thead>
+        <tbody>
+          <tr><td>000</td><td>Nothing</td><td>Straight through all five stops</td><td><span class="tag ok">Disbursed</span></td></tr>
+          <tr><td>111</td><td>Name and date of birth do not match the NIC</td><td>Closes the application</td><td><span class="tag stop">Identity failed</span></td></tr>
+          <tr><td>222</td><td>e-KYC returns 503</td><td>Three tries with backoff and jitter, then parks; reconciliation retries later</td><td><span class="tag wait">Waiting for e-KYC</span></td></tr>
+          <tr><td>333 / 888</td><td>Score 480 / arrears elsewhere</td><td>Rule engine declines with reason codes</td><td><span class="tag stop">Rejected</span></td></tr>
+          <tr><td>444 / 999</td><td>Borderline score / no history</td><td>Refers to a loan officer</td><td><span class="tag wait">Needs review</span></td></tr>
+          <tr><td>555</td><td>Bureau SOAP Server fault</td><td>Two tries, circuit breaker, never approves blind</td><td><span class="tag wait">Needs review</span></td></tr>
+          <tr><td>666</td><td>Core banking times out after paying</td><td>No retry; reconciliation finds the loan by reference</td><td><span class="tag ok">Disbursed, once</span></td></tr>
+          <tr><td>777</td><td>Core banking refuses the customer</td><td>Treated as a business answer, not an outage</td><td><span class="tag wait">Needs review</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="architecture" class="split">
+    <div>
+      <h2>Built like a bank would run it</h2>
+      <p>One deployable service in a ports-and-adapters layout. The orchestrator is a saga coordinator whose state is saved before and after every provider call, so a crash at any point resumes from the last step.</p>
+      <p>Identity, name, date of birth, phone, email and account numbers are encrypted field by field with AES-256-GCM. Duplicate checks use a keyed hash, so the database never needs to decrypt a NIC to find one.</p>
+      <p><a href="https://github.com/abdurahman-77/lendbridge-bfsi/blob/main/docs/ARCHITECTURE.md">Read the architecture</a> or <a href="https://github.com/abdurahman-77/lendbridge-bfsi/blob/main/docs/SRI_LANKA_REFERENCE_ARCHITECTURE.md">the Sri Lanka reference architecture</a>.</p>
+    </div>
+    <dl class="specs">
+      <div><dt>Runtime</dt><dd>Java 21, Spring Boot 3.4, virtual threads</dd></div>
+      <div><dt>Integrations</dt><dd>REST and SOAP 1.1 with explicit timeouts</dd></div>
+      <div><dt>Resilience</dt><dd>Resilience4j retries and circuit breakers, idempotency keys, reconciliation</dd></div>
+      <div><dt>Data</dt><dd>PostgreSQL, Flyway, optimistic locking</dd></div>
+      <div><dt>Security</dt><dd>OAuth2 JWT roles, field encryption, XXE-safe XML, strict CSP</dd></div>
+      <div><dt>Operations</dt><dd>Audit trail per provider call, Prometheus metrics, correlation IDs</dd></div>
+      <div><dt>Delivery</dt><dd>GitHub Actions, Jenkins with approval gate, Kubernetes, Cloudflare Pages</dd></div>
+    </dl>
+  </section>
+
+  <section id="stages" class="band">
+    <h2>Delivered in five commits, MVP to production</h2>
+    <ol class="stages">
+      <li><strong>Requirements and decisions</strong><span>SRS with traceability, architecture, ADRs, research guide</span></li>
+      <li><strong>MVP core</strong><span>Domain model, state machine, encrypted PII, REST API, tests</span></li>
+      <li><strong>Integrations</strong><span>e-KYC, bureau SOAP, core banking, resilience, reconciliation, audit</span></li>
+      <li><strong>Production platform</strong><span>JWT security, metrics, Docker, Kubernetes, Jenkins, CI</span></li>
+      <li><strong>Experience</strong><span>Operations console, codebase walkthrough, this site</span></li>
+    </ol>
+  </section>
+
+  <section id="run" class="split">
+    <div>
+      <h2>Run it in two minutes</h2>
+      <p>The service ships with simulated providers and a demo sign-in, so the whole journey works on a laptop. The operations console opens at the root URL.</p>
+    </div>
+<pre><code>git clone https://github.com/abdurahman-77/lendbridge-bfsi
+cd lendbridge-bfsi
+mvn spring-boot:run
+# console    http://localhost:8080
+# API docs   http://localhost:8080/swagger-ui.html
+
+# or the full stack with PostgreSQL and Prometheus
+docker compose up --build</code></pre>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>Sample project for learning and portfolio use. Every bank, bureau and customer is simulated; no real provider contracts or data are used.</p>
+</footer>
+</body>
+</html>
